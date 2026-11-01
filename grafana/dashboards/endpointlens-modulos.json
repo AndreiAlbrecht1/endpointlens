@@ -1,0 +1,258 @@
+{
+ "uid": "endpointlens-modules",
+ "title": "EndpointLens · Módulos NestJS",
+ "tags": [
+  "endpointlens"
+ ],
+ "timezone": "browser",
+ "schemaVersion": 39,
+ "version": 1,
+ "refresh": "10s",
+ "time": {
+  "from": "now-30m",
+  "to": "now"
+ },
+ "panels": [
+  {
+   "id": 1,
+   "type": "table",
+   "title": "Acoplamento dos módulos (Robert Martin)",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 12
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "max by (module) (endpointlens_module_metric{metric=\"ca\"})",
+     "legendFormat": "",
+     "refId": "A",
+     "format": "table",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "max by (module) (endpointlens_module_metric{metric=\"ce\"})",
+     "legendFormat": "",
+     "refId": "B",
+     "format": "table",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "max by (module) (endpointlens_module_metric{metric=\"instability\"})",
+     "legendFormat": "",
+     "refId": "C",
+     "format": "table",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "max by (module) (endpointlens_module_metric{metric=\"abstractness\"})",
+     "legendFormat": "",
+     "refId": "D",
+     "format": "table",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "max by (module) (endpointlens_module_metric{metric=\"distance\"})",
+     "legendFormat": "",
+     "refId": "E",
+     "format": "table",
+     "instant": true,
+     "range": false
+    }
+   ],
+   "transformations": [
+    {
+     "id": "merge",
+     "options": {}
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true,
+       "__name__": true,
+       "instance": true,
+       "job": true,
+       "metric": true
+      },
+      "renameByName": {
+       "Value #A": "Ca (aferente)",
+       "Value #B": "Ce (eferente)",
+       "Value #C": "Instabilidade",
+       "Value #D": "Abstração",
+       "Value #E": "Distância da sequência principal"
+      }
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "align": "auto",
+      "cellOptions": {
+       "type": "auto"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm",
+    "sortBy": [
+     {
+      "displayName": "Distância da sequência principal",
+      "desc": true
+     }
+    ]
+   }
+  },
+  {
+   "id": 2,
+   "type": "bargauge",
+   "title": "Instabilidade por módulo (Ce / (Ca + Ce))",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 12,
+    "w": 12,
+    "h": 10
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "max by (module) (endpointlens_module_metric{metric=\"instability\"})",
+     "legendFormat": "{{module}}",
+     "refId": "A",
+     "instant": true,
+     "range": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "decimals": 2,
+     "color": {
+      "mode": "continuous-BlYlRd"
+     },
+     "min": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "orientation": "horizontal",
+    "displayMode": "gradient",
+    "showUnfilled": true,
+    "valueMode": "color",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "namePlacement": "left",
+    "sizing": "auto"
+   }
+  },
+  {
+   "id": 3,
+   "type": "bargauge",
+   "title": "Distância da sequência principal",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 12,
+    "w": 12,
+    "h": 10
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "max by (module) (endpointlens_module_metric{metric=\"distance\"})",
+     "legendFormat": "{{module}}",
+     "refId": "A",
+     "instant": true,
+     "range": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "decimals": 2,
+     "color": {
+      "mode": "continuous-BlYlRd"
+     },
+     "min": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "orientation": "horizontal",
+    "displayMode": "gradient",
+    "showUnfilled": true,
+    "valueMode": "color",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "namePlacement": "left",
+    "sizing": "auto"
+   }
+  }
+ ],
+ "templating": {
+  "list": []
+ },
+ "links": [
+  {
+   "type": "dashboards",
+   "tags": [
+    "endpointlens"
+   ],
+   "asDropdown": false,
+   "title": "EndpointLens",
+   "includeVars": false
+  }
+ ]
+}

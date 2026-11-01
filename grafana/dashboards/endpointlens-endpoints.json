@@ -1,0 +1,475 @@
+{
+ "uid": "endpointlens-endpoints",
+ "title": "EndpointLens · Endpoints",
+ "tags": [
+  "endpointlens"
+ ],
+ "timezone": "browser",
+ "schemaVersion": 39,
+ "version": 1,
+ "refresh": "10s",
+ "time": {
+  "from": "now-30m",
+  "to": "now"
+ },
+ "panels": [
+  {
+   "id": 1,
+   "type": "table",
+   "title": "Endpoints: qualidade estática e comportamento em execução",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 14
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "max by (endpoint) (endpointlens_endpoint_metric{metric=\"ccTotal\",endpoint=~\"$endpoint\"})",
+     "legendFormat": "",
+     "refId": "A",
+     "format": "table",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "max by (endpoint) (endpointlens_endpoint_metric{metric=\"cognitiveTotal\",endpoint=~\"$endpoint\"})",
+     "legendFormat": "",
+     "refId": "B",
+     "format": "table",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "max by (endpoint) (endpointlens_endpoint_metric{metric=\"smells\",endpoint=~\"$endpoint\"})",
+     "legendFormat": "",
+     "refId": "C",
+     "format": "table",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "max by (endpoint) (endpointlens_endpoint_metric{metric=\"lloc\",endpoint=~\"$endpoint\"})",
+     "legendFormat": "",
+     "refId": "D",
+     "format": "table",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "max by (endpoint) (endpointlens_endpoint_metric{metric=\"cboMax\",endpoint=~\"$endpoint\"})",
+     "legendFormat": "",
+     "refId": "E",
+     "format": "table",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "max by (endpoint) (endpointlens_endpoint_metric{metric=\"dbCalls\",endpoint=~\"$endpoint\"})",
+     "legendFormat": "",
+     "refId": "F",
+     "format": "table",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "sum by (endpoint) (rate(endpointlens_http_request_duration_seconds_count[5m]))",
+     "legendFormat": "",
+     "refId": "G",
+     "format": "table",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "histogram_quantile(0.95, sum by (le, endpoint) (rate(endpointlens_http_request_duration_seconds_bucket[5m])))",
+     "legendFormat": "",
+     "refId": "H",
+     "format": "table",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "sum by (endpoint) (rate(endpointlens_http_request_duration_seconds_count{status_class=\"5xx\"}[5m])) / sum by (endpoint) (rate(endpointlens_http_request_duration_seconds_count[5m]))",
+     "legendFormat": "",
+     "refId": "I",
+     "format": "table",
+     "instant": true,
+     "range": false
+    }
+   ],
+   "transformations": [
+    {
+     "id": "merge",
+     "options": {}
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true,
+       "__name__": true,
+       "instance": true,
+       "job": true,
+       "metric": true
+      },
+      "renameByName": {
+       "Value #A": "CC total",
+       "Value #B": "Cognitiva",
+       "Value #C": "Smells",
+       "Value #D": "LLOC",
+       "Value #E": "CBO máx",
+       "Value #F": "Acessos ao banco",
+       "Value #G": "req/s",
+       "Value #H": "p95 (s)",
+       "Value #I": "taxa de erro"
+      }
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "align": "auto",
+      "cellOptions": {
+       "type": "auto"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm",
+    "sortBy": [
+     {
+      "displayName": "CC total",
+      "desc": true
+     }
+    ]
+   }
+  },
+  {
+   "id": 2,
+   "type": "bargauge",
+   "title": "Matriz de risco: complexidade × tráfego (CC total × req/s)",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 14,
+    "w": 12,
+    "h": 10
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "topk(10, max by (endpoint) (endpointlens_endpoint_metric{metric=\"ccTotal\"}) * on(endpoint) sum by (endpoint) (rate(endpointlens_http_request_duration_seconds_count[5m])))",
+     "legendFormat": "{{endpoint}}",
+     "refId": "A",
+     "instant": true,
+     "range": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "decimals": 1,
+     "color": {
+      "mode": "continuous-BlYlRd"
+     },
+     "min": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "orientation": "horizontal",
+    "displayMode": "gradient",
+    "showUnfilled": true,
+    "valueMode": "color",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "namePlacement": "left",
+    "sizing": "auto"
+   }
+  },
+  {
+   "id": 3,
+   "type": "bargauge",
+   "title": "Complexidade × taxa de erro",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 14,
+    "w": 12,
+    "h": 10
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "topk(10, max by (endpoint) (endpointlens_endpoint_metric{metric=\"ccTotal\"}) * on(endpoint) (sum by (endpoint) (rate(endpointlens_http_request_duration_seconds_count{status_class=\"5xx\"}[5m])) / sum by (endpoint) (rate(endpointlens_http_request_duration_seconds_count[5m]))))",
+     "legendFormat": "{{endpoint}}",
+     "refId": "A",
+     "instant": true,
+     "range": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "decimals": 2,
+     "color": {
+      "mode": "continuous-BlYlRd"
+     },
+     "min": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "orientation": "horizontal",
+    "displayMode": "gradient",
+    "showUnfilled": true,
+    "valueMode": "color",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "namePlacement": "left",
+    "sizing": "auto"
+   }
+  },
+  {
+   "id": 4,
+   "type": "timeseries",
+   "title": "Latência p95 por endpoint",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 24,
+    "w": 12,
+    "h": 9
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "histogram_quantile(0.95, sum by (le, endpoint) (rate(endpointlens_http_request_duration_seconds_bucket{endpoint=~\"$endpoint\"}[5m])))",
+     "legendFormat": "{{endpoint}}",
+     "refId": "A"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 8,
+      "showPoints": "never"
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   }
+  },
+  {
+   "id": 5,
+   "type": "timeseries",
+   "title": "Requisições por endpoint",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 24,
+    "w": 12,
+    "h": 9
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "sum by (endpoint) (rate(endpointlens_http_request_duration_seconds_count{endpoint=~\"$endpoint\"}[5m]))",
+     "legendFormat": "{{endpoint}}",
+     "refId": "A"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "reqps",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 8,
+      "showPoints": "never"
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   }
+  },
+  {
+   "id": 6,
+   "type": "bargauge",
+   "title": "Smells por endpoint",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 33,
+    "w": 24,
+    "h": 10
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "sum by (endpoint) (endpointlens_endpoint_smells{endpoint=~\"$endpoint\"})",
+     "legendFormat": "{{endpoint}}",
+     "refId": "A",
+     "instant": true,
+     "range": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "decimals": 0,
+     "color": {
+      "mode": "continuous-BlYlRd"
+     },
+     "min": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "orientation": "horizontal",
+    "displayMode": "gradient",
+    "showUnfilled": true,
+    "valueMode": "color",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "namePlacement": "left",
+    "sizing": "auto"
+   }
+  }
+ ],
+ "templating": {
+  "list": [
+   {
+    "name": "endpoint",
+    "label": "Endpoint",
+    "type": "query",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "prometheus"
+    },
+    "refresh": 1,
+    "includeAll": true,
+    "multi": true,
+    "query": {
+     "query": "label_values(endpointlens_endpoint_metric, endpoint)",
+     "refId": "v"
+    },
+    "current": {
+     "text": "All",
+     "value": "$__all"
+    }
+   }
+  ]
+ },
+ "links": [
+  {
+   "type": "dashboards",
+   "tags": [
+    "endpointlens"
+   ],
+   "asDropdown": false,
+   "title": "EndpointLens",
+   "includeVars": false
+  }
+ ]
+}

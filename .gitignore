@@ -1,0 +1,6 @@
+node_modules/
+dist/
+*.tgz
+quality-report.json
+examples/demo-api/dist/
+examples/demo-api/node_modules/

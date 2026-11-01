@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: EndpointLens
+    folder: EndpointLens
+    type: file
+    options:
+      path: /var/lib/grafana/dashboards

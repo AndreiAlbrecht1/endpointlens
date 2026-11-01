@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EndpointLens</title>
+<style>
+:root {
+  --bg: #f7f7f5; --panel: #ffffff; --text: #1d1d1b; --muted: #6b6b66; --line: #e4e3df;
+  --accent: #2f5bd3; --accent-soft: #e8eefc; --warn: #b4520a; --warn-soft: #fdf0e3; --bad: #b42318; --bad-soft: #fdecea; --ok: #1a7f4b;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #151514; --panel: #1e1e1c; --text: #ecebe7; --muted: #a2a19b; --line: #33332f;
+    --accent: #8aa9ff; --accent-soft: #23304f; --warn: #f0a35e; --warn-soft: #3a2a19; --bad: #ff8a80; --bad-soft: #3b1f1d; --ok: #6fd3a0; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+header { padding: 20px 24px 0; }
+h1 { font-size: 20px; margin: 0 0 4px; letter-spacing: -0.01em; }
+h1 span { color: var(--muted); font-weight: 400; }
+.sub { color: var(--muted); font-size: 13px; }
+nav { display: flex; gap: 4px; padding: 16px 24px 0; border-bottom: 1px solid var(--line); overflow-x: auto; }
+nav button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 12px; color: var(--muted); font: inherit; cursor: pointer; white-space: nowrap; }
+nav button.on { color: var(--text); border-color: var(--accent); font-weight: 600; }
+main { padding: 20px 24px 48px; max-width: 1400px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-bottom: 24px; }
+.tile { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+.tile .v { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tile .k { color: var(--muted); font-size: 12px; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px; overflow-x: auto; }
+.card h2 { font-size: 14px; margin: 0 0 12px; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--muted); font-weight: 500; font-size: 12px; cursor: pointer; user-select: none; position: sticky; top: 0; background: var(--panel); }
+th.sorted::after { content: " ↓"; } th.sorted.asc::after { content: " ↑"; }
+tbody tr { cursor: pointer; } tbody tr:hover { background: var(--accent-soft); }
+td.ep { font-family: var(--mono); font-size: 12.5px; white-space: normal; word-break: break-all; min-width: 260px; }
+.verb { display: inline-block; min-width: 52px; font-weight: 700; }
+.GET { color: var(--ok); } .POST { color: var(--accent); } .PUT, .PATCH { color: var(--warn); } .DELETE { color: var(--bad); }
+.bar { display: flex; align-items: center; gap: 8px; margin: 4px 0; font-size: 13px; }
+.bar .lbl { width: 190px; flex: none; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar .track { flex: 1; height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }
+.bar .fill { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+.bar .num { width: 54px; text-align: right; font-variant-numeric: tabular-nums; }
+.hot { background: var(--bad-soft); color: var(--bad); border-radius: 4px; padding: 0 6px; }
+.mid { background: var(--warn-soft); color: var(--warn); border-radius: 4px; padding: 0 6px; }
+input[type=search] { width: 100%; max-width: 420px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--text); font: inherit; margin-bottom: 12px; }
+#drawer { position: fixed; inset: 0 0 0 auto; width: min(760px, 100vw); background: var(--panel); border-left: 1px solid var(--line); box-shadow: -8px 0 24px rgba(0,0,0,.12); transform: translateX(100%); transition: transform .18s; overflow-y: auto; padding: 20px 24px; z-index: 5; }
+#drawer.open { transform: none; }
+#drawer h3 { font-family: var(--mono); font-size: 15px; margin: 0 32px 4px 0; word-break: break-all; }
+#drawer .close { position: absolute; top: 14px; right: 16px; background: none; border: 0; font-size: 22px; color: var(--muted); cursor: pointer; }
+.fam { margin-top: 18px; } .fam h4 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 6px 16px; }
+.kv div { display: flex; justify-content: space-between; border-bottom: 1px dashed var(--line); padding: 2px 0; }
+.kv span:last-child { font-variant-numeric: tabular-nums; font-weight: 600; }
+.smell { padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.smell b { margin-right: 6px; } .smell code { font-family: var(--mono); color: var(--muted); font-size: 12px; }
+.empty { color: var(--muted); padding: 24px 0; }
+.hidden { display: none; }
+@media (max-width: 640px) { header, nav, main { padding-left: 16px; padding-right: 16px; } .bar .lbl { width: 120px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>EndpointLens <span id="appname"></span></h1>
+  <div class="sub" id="meta">Carregando relatório…</div>
+</header>
+<nav id="tabs">
+  <button data-tab="overview" class="on">Visão geral</button>
+  <button data-tab="endpoints">Endpoints</button>
+  <button data-tab="modules">Módulos</button>
+  <button data-tab="smells">Smells</button>
+</nav>
+<main>
+  <section id="overview"></section>
+  <section id="endpoints" class="hidden">
+    <input type="search" id="filter" placeholder="Filtrar endpoints (ex.: POST /orders)">
+    <div class="card"><table id="eptable"></table></div>
+  </section>
+  <section id="modules" class="hidden"><div class="card"><table id="modtable"></table></div></section>
+  <section id="smells" class="hidden"></section>
+</main>
+<aside id="drawer"><button class="close" aria-label="Fechar">×</button><div id="drawerbody"></div></aside>
+<script>
+const base = location.pathname.replace(/\/$/, '');
+const fmt = (x, d = 0) => x === undefined || x === null ? '–' : Number(x).toLocaleString('pt-BR', { maximumFractionDigits: d });
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const SMELL_PT = {
+  LongMethod: 'Método longo', ComplexMethod: 'Método complexo', DeepNesting: 'Aninhamento profundo', LongParameterList: 'Muitos parâmetros',
+  GodClass: 'God Class', FeatureEnvy: 'Feature Envy', DuplicatedCode: 'Código duplicado', ComplexConditional: 'Condição complexa',
+  DeadCode: 'Código morto', CyclicDependency: 'Dependência cíclica', TypeEscape: 'Fuga de tipagem (any)', SwallowedException: 'Exceção engolida',
+  FatController: 'Fat Controller', RepositoryInController: 'Repository no Controller', ConstructorOverInjection: 'Excesso de injeções',
+  GodService: 'God Service', ForwardRef: 'forwardRef', BodyWithoutValidation: 'Body sem validação', GenericException: 'Exceção genérica',
+  QueryInLoop: 'Consulta em laço (N+1)', GlobalModuleWithProviders: 'Módulo @Global com providers',
+};
+const FAMILIES = [
+  ['Tamanho', ['units', 'files', 'loc', 'lloc', 'paramsMax']],
+  ['Complexidade', ['ccTotal', 'ccMax', 'ccMean', 'ccHandler', 'cognitiveTotal', 'cognitiveMax', 'nestingMax']],
+  ['Halstead e manutenibilidade', ['halsteadVolume', 'halsteadEffort', 'halsteadDifficultyMax', 'halsteadBugs', 'miMin', 'miMean']],
+  ['Acoplamento e coesão', ['cboMax', 'cboMean', 'rfcMax', 'wmcMax', 'lcomMax', 'tccMin', 'ditMax', 'fanOut', 'injectedDeps', 'moduleInstabilityMax', 'moduleDistanceMax']],
+  ['Grafo do endpoint', ['depth', 'providers', 'modules', 'dbCalls', 'dbCallsInLoop', 'sharing', 'guards', 'pipes', 'interceptors', 'filters']],
+  ['Duplicação, tipagem e erros', ['duplicatedLines', 'duplicationPct', 'anyCount', 'castCount', 'nonNullCount', 'tsIgnoreCount', 'emptyCatch', 'genericThrow']],
+  ['Processo (Git)', ['churn90', 'churn180', 'commits180', 'authorsMax', 'ageDaysMean', 'daysSinceChangeMin']],
+  ['Smells', ['smells', 'smellDensity']],
+];
+let R, RT = {};
+
+document.querySelectorAll('#tabs button').forEach((b) => b.onclick = () => {
+  document.querySelectorAll('#tabs button').forEach((x) => x.classList.toggle('on', x === b));
+  document.querySelectorAll('main > section').forEach((s) => s.classList.toggle('hidden', s.id !== b.dataset.tab));
+});
+document.querySelector('#drawer .close').onclick = () => document.getElementById('drawer').classList.remove('open');
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.getElementById('drawer').classList.remove('open'); });
+
+const tile = (k, v) => `<div class="tile"><div class="v">${v}</div><div class="k">${k}</div></div>`;
+const bars = (entries, max) => entries.map(([k, v]) =>
+  `<div class="bar"><span class="lbl" title="${esc(k)}">${esc(k)}</span><span class="track"><span class="fill" style="width:${max ? (100 * v / max) : 0}%"></span></span><span class="num">${fmt(v, 2)}</span></div>`).join('');
+
+function overview() {
+  const a = R.app, t = a.totals;
+  const dist = a.endpointDistribution;
+  const rows = ['ccTotal', 'cognitiveTotal', 'lloc', 'units', 'files', 'depth', 'cboMax', 'lcomMax', 'smells', 'dbCalls']
+    .filter((k) => dist[k]).map((k) => `<tr><td>${k}</td><td>${fmt(dist[k].median, 1)}</td><td>${fmt(dist[k].p90, 1)}</td><td>${fmt(dist[k].max)}</td></tr>`).join('');
+  const dens = Object.entries(a.smellDensityPerKLloc).filter(([, v]) => v > 0).sort((x, y) => y[1] - x[1]).map(([k, v]) => [SMELL_PT[k] || k, v]);
+  const hot = a.hotspots.length ? a.hotspots.slice(0, 12).map((h) => `<tr><td style="font-family:var(--mono);font-size:12px">${esc(h.file)}</td><td>${fmt(h.cc)}</td><td>${fmt(h.churn180)}</td><td>${fmt(h.score, 2)}</td></tr>`).join('')
+    : '<tr><td colspan="4" class="empty">Rode o analyze com --git para ver os hotspots (complexidade × churn).</td></tr>';
+  document.getElementById('overview').innerHTML = `
+    <div class="tiles">
+      ${tile('endpoints', fmt(t.endpoints))}${tile('linhas lógicas', fmt(t.lloc))}${tile('funções', fmt(t.units))}
+      ${tile('módulos', fmt(t.modules))}${tile('smells', fmt(t.smells))}${tile('CC total', fmt(t.ccTotal))}
+      ${tile('Gini da complexidade', fmt(a.concentration.giniCcTotal, 2))}
+      ${tile('endpoints com 80% da CC', fmt(100 * a.concentration.shareOfEndpointsWith80pctCc, 0) + '%')}
+      ${tile('endpoints acima do limite de CC', fmt(a.aboveThresholds.pctEndpointsCcTotal, 1) + '%')}
+      ${tile('duplicação', fmt(a.hygiene.duplicationPct, 1) + '%')}${tile('any por 1.000 LLOC', fmt(a.hygiene.anyPerKLloc, 1))}
+      ${tile('ciclos (arquivos / módulos)', fmt(a.hygiene.fileCycles) + ' / ' + fmt(a.hygiene.moduleCycles))}
+    </div>
+    <div class="grid2">
+      <div class="card"><h2>Distribuição entre endpoints</h2><table><thead><tr><th>métrica</th><th>mediana</th><th>P90</th><th>máximo</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="card"><h2>Smells por 1.000 linhas lógicas</h2>${bars(dens, dens[0]?.[1]) || '<div class="empty">Nenhum smell.</div>'}</div>
+      <div class="card"><h2>Endpoints mais complexos</h2>${bars([...R.endpoints].sort((x, y) => y.metrics.ccTotal - x.metrics.ccTotal).slice(0, 12).map((e) => [e.id, e.metrics.ccTotal]), Math.max(1, ...R.endpoints.map((e) => e.metrics.ccTotal)))}</div>
+      <div class="card"><h2>Hotspots (complexidade × churn)</h2><table><thead><tr><th>arquivo</th><th>CC</th><th>churn 180d</th><th>score</th></tr></thead><tbody>${hot}</tbody></table></div>
+    </div>`;
+}
+
+const EP_COLS = [
+  ['Endpoint', (e) => e.id, (e) => `<span class="verb ${e.method}">${e.method}</span>${esc(e.path)}`],
+  ['CC total', (e) => e.metrics.ccTotal], ['Cognitiva', (e) => e.metrics.cognitiveTotal], ['Smells', (e) => e.metrics.smells],
+  ['LLOC', (e) => e.metrics.lloc], ['Arquivos', (e) => e.metrics.files], ['Prof.', (e) => e.metrics.depth],
+  ['CBO máx', (e) => e.metrics.cboMax], ['LCOM máx', (e) => e.metrics.lcomMax, (e) => fmt(e.metrics.lcomMax, 2)],
+  ['Dup. %', (e) => e.metrics.duplicationPct, (e) => fmt(e.metrics.duplicationPct, 1)], ['Banco', (e) => e.metrics.dbCalls],
+  ['Req.', (e) => RT[e.id]?.requests ?? -1, (e) => RT[e.id] ? fmt(RT[e.id].requests) : '–'],
+  ['p95 (ms)', (e) => RT[e.id]?.p95 ?? -1, (e) => RT[e.id] ? fmt(1000 * RT[e.id].p95, 0) : '–'],
+  ['Erros', (e) => RT[e.id]?.errorRate ?? -1, (e) => RT[e.id] ? fmt(100 * RT[e.id].errorRate, 1) + '%' : '–'],
+];
+let sortCol = 1, sortAsc = false;
+function endpointsTable() {
+  const q = document.getElementById('filter').value.trim().toLowerCase();
+  const p90 = R.app.endpointDistribution;
+  const rows = R.endpoints.filter((e) => !q || e.id.toLowerCase().includes(q))
+    .sort((a, b) => { const x = EP_COLS[sortCol][1](a), y = EP_COLS[sortCol][1](b); return (x < y ? -1 : x > y ? 1 : 0) * (sortAsc ? 1 : -1); });
+  const cls = (e, k) => p90[k] && e.metrics[k] > p90[k].p90 ? 'hot' : '';
+  document.getElementById('eptable').innerHTML =
+    `<thead><tr>${EP_COLS.map(([n], i) => `<th data-i="${i}" class="${i === sortCol ? 'sorted' + (sortAsc ? ' asc' : '') : ''}">${n}</th>`).join('')}</tr></thead>` +
+    `<tbody>${rows.map((e) => `<tr data-id="${esc(e.id)}">${EP_COLS.map(([n, v, f], i) => {
+      const key = { 1: 'ccTotal', 2: 'cognitiveTotal', 3: 'smells' }[i];
+      const content = f ? f(e) : fmt(v(e));
+      return i === 0 ? `<td class="ep">${content}</td>` : `<td>${key ? `<span class="${cls(e, key)}">${content}</span>` : content}</td>`;
+    }).join('')}</tr>`).join('')}</tbody>`;
+  document.querySelectorAll('#eptable th').forEach((th) => th.onclick = () => { const i = +th.dataset.i; sortAsc = i === sortCol ? !sortAsc : i === 0; sortCol = i; endpointsTable(); });
+  document.querySelectorAll('#eptable tbody tr').forEach((tr) => tr.onclick = () => detail(R.endpoints.find((e) => e.id === tr.dataset.id)));
+}
+
+function detail(e) {
+  const units = e.units.map((id) => R.units.find((u) => u.id === id)).filter(Boolean).sort((a, b) => b.metrics.cc - a.metrics.cc);
+  const classIds = new Set(R.classes.filter((c) => units.some((u) => u.className === c.name && u.file === c.file)).map((c) => c.id));
+  const unitIds = new Set(e.units);
+  const smells = R.smells.filter((s) => unitIds.has(s.entity) || classIds.has(s.entity) || s.entity === e.id);
+  const rt = RT[e.id];
+  const enh = Object.entries(e.enhancers).filter(([, v]) => v.length).map(([k, v]) => `<b>${k}</b>: ${v.map(esc).join(', ')}`).join(' · ');
+  document.getElementById('drawerbody').innerHTML = `
+    <h3><span class="verb ${e.method}">${e.method}</span>${esc(e.path)}</h3>
+    <div class="sub">${esc(e.controller)} · ${e.metrics.units} funções em ${e.metrics.files} arquivos${enh ? ' · ' + enh : ''}</div>
+    ${rt ? `<div class="tiles" style="margin-top:14px">${tile('requisições', fmt(rt.requests))}${tile('p50 (ms)', fmt(1000 * rt.p50))}${tile('p95 (ms)', fmt(1000 * rt.p95))}${tile('erros', fmt(100 * rt.errorRate, 1) + '%')}</div>` : ''}
+    ${FAMILIES.map(([fam, keys]) => {
+      const items = keys.filter((k) => e.metrics[k] !== undefined).map((k) => `<div><span>${k}</span><span>${fmt(e.metrics[k], 2)}</span></div>`).join('');
+      return items ? `<div class="fam"><h4>${fam}</h4><div class="kv">${items}</div></div>` : '';
+    }).join('')}
+    <div class="fam"><h4>Smells (${smells.length})</h4>${smells.length ? smells.map((s) => `<div class="smell"><b>${SMELL_PT[s.smell] || s.smell}</b>${esc(s.message)}<br><code>${esc(s.file)}:${s.line}</code></div>`).join('') : '<div class="empty">Nenhum smell.</div>'}</div>
+    <div class="fam"><h4>Código executado (${units.length} funções)</h4><table><thead><tr><th>função</th><th>CC</th><th>cogn.</th><th>LLOC</th><th>banco</th></tr></thead><tbody>
+      ${units.map((u) => `<tr><td style="font-family:var(--mono);font-size:12px;white-space:normal">${esc((u.className ? u.className + '.' : '') + u.name)}<br><span class="sub">${esc(u.file)}:${u.startLine}</span></td><td>${u.metrics.cc}</td><td>${u.metrics.cognitive}</td><td>${u.metrics.lloc}</td><td>${u.metrics.dbCalls}</td></tr>`).join('')}
+    </tbody></table></div>`;
+  document.getElementById('drawer').classList.add('open');
+}
+
+function modules() {
+  const rows = [...R.modules].sort((a, b) => b.ca + b.ce - a.ca - a.ce);
+  document.getElementById('modtable').innerHTML = `<thead><tr><th>Módulo</th><th>Ca (aferente)</th><th>Ce (eferente)</th><th>Instabilidade</th><th>Abstração</th><th>Distância</th><th>Providers</th><th>@Global</th></tr></thead><tbody>
+    ${rows.map((m) => `<tr><td>${esc(m.name)}</td><td>${m.ca}</td><td>${m.ce}</td><td>${fmt(m.instability, 2)}</td><td>${fmt(m.abstractness, 2)}</td><td><span class="${m.distance > 0.7 ? 'mid' : ''}">${fmt(m.distance, 2)}</span></td><td>${m.providers.length}</td><td>${m.isGlobal ? 'sim' : ''}</td></tr>`).join('')}</tbody>`;
+}
+
+function smells() {
+  const by = {};
+  for (const s of R.smells) (by[s.smell] ||= []).push(s);
+  const order = Object.entries(by).sort((a, b) => b[1].length - a[1].length);
+  document.getElementById('smells').innerHTML = order.length ? order.map(([k, list]) => `
+    <details class="card" style="margin-bottom:10px"><summary><b>${SMELL_PT[k] || k}</b> <span class="sub">· ${list.length} · ${list[0].category === 'nestjs' ? 'específico de NestJS' : 'genérico'}</span></summary>
+      ${list.slice(0, 300).map((s) => `<div class="smell">${esc(s.message)}<br><code>${esc(s.file)}:${s.line}</code></div>`).join('')}
+    </details>`).join('') : '<div class="empty">Nenhum smell encontrado.</div>';
+}
+
+async function load() {
+  try {
+    R = await (await fetch(base + '/report.json')).json();
+    if (R.error) throw new Error(R.error);
+  } catch (err) {
+    document.getElementById('meta').textContent = 'Não foi possível carregar o relatório: ' + err.message + '. Rode "npx endpointlens analyze" antes de subir a API.';
+    return;
+  }
+  try { RT = await (await fetch(base + '/runtime.json')).json(); } catch { RT = {}; }
+  document.getElementById('appname').textContent = '· ' + R.root.split(/[\\/]/).filter(Boolean).slice(-2).join('/');
+  document.getElementById('meta').textContent = `Relatório de ${new Date(R.generatedAt).toLocaleString('pt-BR')} · cobertura do grafo de chamadas ${fmt(100 * R.resolution.coverage, 1)}% · EndpointLens ${R.tool.version}`;
+  overview(); endpointsTable(); modules(); smells();
+  document.getElementById('filter').oninput = endpointsTable;
+  setInterval(async () => { try { RT = await (await fetch(base + '/runtime.json')).json(); endpointsTable(); } catch {} }, 10000);
+}
+load();
+</script>
+</body>
+</html>
